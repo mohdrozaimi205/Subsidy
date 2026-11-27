@@ -1,0 +1,38 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.abangmie.subsidy'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.abangmie.subsidy'
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+    signingConfigs {
+        // Kunci tetap supaya APK baharu boleh dipasang terus atas versi lama (tak perlu uninstall)
+        release {
+            storeFile file('subsidy.jks')
+            storePassword 'subsidy123'
+            keyAlias 'subsidy'
+            keyPassword 'subsidy123'
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+        debug { signingConfig signingConfigs.release }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'androidx.webkit:webkit:1.11.0'
+}
