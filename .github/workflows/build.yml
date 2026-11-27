@@ -1,0 +1,85 @@
+name: Bina APK & Web App
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Bina web app
+        working-directory: web
+        run: |
+          npm install
+          npm run build
+
+      - name: Salin web app ke dalam APK
+        run: |
+          rm -rf app/src/main/assets/web
+          mkdir -p app/src/main/assets
+          cp -r web/dist app/src/main/assets/web
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Bina APK
+        run: |
+          chmod +x gradlew
+          if ! ./gradlew assembleRelease --no-daemon > build.log 2>&1; then
+            cat build.log
+            msg=$( (grep -E "error:|e: " build.log | head -15; grep -A20 "What went wrong" build.log | head -25) )
+            msg="${msg//'%'/'%25'}"; msg="${msg//$'\r'/}"; msg="${msg//$'\n'/'%0A'}"
+            echo "::error title=Ralat Gradle::$msg"
+            exit 1
+          fi
+          cat build.log
+          cp app/build/outputs/apk/release/app-release.apk Subsidy.apk
+
+      - name: Terbit ke GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: Subsidy v1.0.${{ github.run_number }}
+          body: |
+            APK SUBSIDI - Kalkulator Subsidi Bahan Api (tanpa iklan).
+            Web app: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+          files: Subsidy.apk
+          make_latest: true
+
+      - uses: actions/configure-pages@v5
+        continue-on-error: true
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web/dist
+
+  pages:
+    needs: build
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
