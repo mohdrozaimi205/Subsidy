@@ -8,6 +8,8 @@ Versi tanpa iklan bagi subsidy.base44.app — design & fungsi sama.
 ## Ciri
 - Harga pasaran dari data.gov.my, dikemaskini **setiap 6 jam tepat pada 12:00 pagi, 6:00 pagi, 12:00 tengah hari & 6:00 petang** (waktu Malaysia), tanpa henti
 - Kalkulator BUDI Madani, BUDI Diesel, Cash Card SKDS 2.0, SKDS 1.0, e-Nelayan, Cash Card Full Amount
+- APK: semakan harga di latar belakang setiap 6 jam walaupun app ditutup + notifikasi bila harga minyak berubah
+- APK: butang "Check for update" + semakan automatik versi baharu dari GitHub Releases
 - Popup Harga Minyak Terkini (boleh edit), rekod sejarah harga, stesen minyak berdekatan (GPS), kongsi, mod gelap
 
 ## Struktur

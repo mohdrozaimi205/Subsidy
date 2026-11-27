@@ -1,5 +1,8 @@
 plugins { id 'com.android.application' }
 
+// Nombor binaan diambil automatik dari GitHub Actions (sama dengan nombor Release v1.0.N)
+def buildNum = (System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int
+
 android {
     namespace 'com.abangmie.subsidy'
     compileSdk 34
@@ -7,10 +10,11 @@ android {
         applicationId 'com.abangmie.subsidy'
         minSdk 26
         targetSdk 34
-        versionCode 1
-        versionName '1.0'
+        versionCode buildNum
+        versionName "1.0.${buildNum}"
     }
     signingConfigs {
+        // Kunci tetap supaya APK baharu boleh dipasang terus atas versi lama (tak perlu uninstall)
         release {
             storeFile file('subsidy.jks')
             storePassword 'subsidy123'
@@ -39,4 +43,5 @@ dependencies {
     implementation platform('org.jetbrains.kotlin:kotlin-bom:1.8.22')
     implementation 'androidx.appcompat:appcompat:1.7.0'
     implementation 'androidx.webkit:webkit:1.11.0'
+    implementation 'androidx.work:work-runtime:2.9.1'
 }

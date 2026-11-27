@@ -7,6 +7,7 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.webkit.GeolocationPermissions;
@@ -34,6 +35,7 @@ public class MainActivity extends AppCompatActivity {
 
     private static final String START_URL = "https://appassets.androidplatform.net/assets/web/index.html";
     private static final int REQ_LOCATION = 101;
+    private static final int REQ_NOTIF = 102;
 
     private WebView web;
     private String pendingGeoOrigin;
@@ -91,6 +93,13 @@ public class MainActivity extends AppCompatActivity {
         boolean dark = getSharedPreferences("ui", MODE_PRIVATE).getBoolean("dark", false);
         applyBars(dark);
         web.loadUrl(START_URL);
+
+        // Semakan harga di latar belakang setiap 6 jam + notifikasi bila harga berubah
+        PriceWorker.schedule(this);
+        if (Build.VERSION.SDK_INT >= 33
+                && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIF);
+        }
     }
 
     private boolean hasLocation() {
@@ -152,6 +161,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /** Fungsi yang boleh dipanggil dari web app (window.AndroidBridge). */
+    @SuppressWarnings("deprecation")
     private class Bridge {
         @JavascriptInterface
         public void share(String title, String url) {
@@ -167,6 +177,24 @@ public class MainActivity extends AppCompatActivity {
         @JavascriptInterface
         public void openExternal(String url) {
             runOnUiThread(() -> MainActivity.this.openExternal(url));
+        }
+
+        @JavascriptInterface
+        public int getVersionCode() {
+            try {
+                return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode;
+            } catch (Exception e) {
+                return 0;
+            }
+        }
+
+        @JavascriptInterface
+        public String getVersionName() {
+            try {
+                return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+            } catch (Exception e) {
+                return "";
+            }
         }
 
         @JavascriptInterface

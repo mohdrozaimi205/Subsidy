@@ -8,6 +8,8 @@ import {
   DEFAULT_PRICES, PETROL_SUBSIDY, DIESEL_SUBSIDY, MANUAL_KEY, HISTORY_KEY, SEEN_KEY, APP_VERSION, CHANGELOG,
   openExternal, shareApp,
 } from './prices.js'
+import { UpdateModal, useAutoUpdateCheck, isApk, currentVersion, RELEASES_PAGE } from './update.jsx'
+import { Download } from 'lucide-react'
 
 const inputBig = 'w-full rounded-xl bg-secondary border border-border font-semibold text-foreground placeholder:text-muted-foreground/50 outline-none focus:border-primary/40 focus:ring-2 focus:ring-primary/10 transition-all'
 const inputSmall = 'w-full rounded-lg bg-secondary border border-border px-2.5 py-2 text-sm font-semibold text-foreground placeholder:text-muted-foreground/40 outline-none focus:border-primary/40 focus:ring-2 focus:ring-primary/10 transition-all'
@@ -675,6 +677,10 @@ export default function App() {
   const [info, setInfo] = useState(null)
   const [showHistory, setShowHistory] = useState(false)
   const [showStations, setShowStations] = useState(false)
+  const [showUpdate, setShowUpdate] = useState(false)
+  const [foundUpdate, setFoundUpdate] = useState(null)
+  useAutoUpdateCheck((l) => { setFoundUpdate(l); setShowUpdate(true) })
+  const ver = currentVersion()
 
   useEffect(() => {
     if (localStorage.getItem('subsidi-dark') === 'true') { setDark(true); document.documentElement.classList.add('dark') }
@@ -760,6 +766,7 @@ export default function App() {
       </InfoModal>
       <HistoryModal open={showHistory} onClose={() => setShowHistory(false)} />
       <StationsModal open={showStations} onClose={() => setShowStations(false)} />
+      <UpdateModal open={showUpdate} preset={foundUpdate} onClose={() => { setShowUpdate(false); setFoundUpdate(null) }} />
 
       <div className="flex-1 max-w-md mx-auto w-full px-4 pt-6 pb-36">
         <div className="flex items-center justify-between mb-5">
@@ -831,6 +838,20 @@ export default function App() {
           )}
         </div>
         <p className="text-center text-xs text-muted-foreground mt-8">Created By Abang Mie BHP 2026</p>
+        <div className="flex flex-col items-center gap-1.5 mt-3">
+          {isApk() ? (
+            <>
+              <button onClick={() => { setFoundUpdate(null); setShowUpdate(true) }} className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-secondary hover:bg-primary/10 hover:text-primary text-muted-foreground text-xs font-semibold transition-colors">
+                <RefreshCw className="w-3.5 h-3.5" />Check for update
+              </button>
+              {ver?.name && <p className="text-[9px] text-muted-foreground/60">Versi v{ver.name}</p>}
+            </>
+          ) : (
+            <button onClick={() => openExternal(RELEASES_PAGE)} className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-secondary hover:bg-primary/10 hover:text-primary text-muted-foreground text-xs font-semibold transition-colors">
+              <Download className="w-3.5 h-3.5" />Muat Turun APK Android
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="fixed bottom-0 left-0 right-0 z-50" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
