@@ -784,10 +784,10 @@ export default function App() {
             <button onClick={() => setShowStations(true)} className={iconBtn} title="Stesen Berdekatan"><MapPin className="w-4 h-4 text-muted-foreground" /></button>
             <button onClick={() => setShowHistory(true)} className={iconBtn} title="Rekod Harga"><History className="w-4 h-4 text-muted-foreground" /></button>
             <button onClick={() => shareApp('SUBSIDI - Kalkulator Subsidi Bahan Api')} className={iconBtn} title="Kongsi"><Share2 className="w-4 h-4 text-muted-foreground" /></button>
-            <button onClick={() => setShowFeedback(true)} className={iconBtn} title="Feedback"><MessageSquareHeart className="w-4 h-4 text-muted-foreground" /></button>
             <button onClick={toggleDark} className={iconBtn} title={dark ? 'Mod Cerah' : 'Mod Gelap'}>
               {dark ? <Sun className="w-4 h-4 text-yellow-500" /> : <Moon className="w-4 h-4 text-muted-foreground" />}
             </button>
+            <button onClick={() => setShowFeedback(true)} className={iconBtn} title="Feedback"><MessageSquareHeart className="w-4 h-4 text-muted-foreground" /></button>
           </div>
         </div>
 
