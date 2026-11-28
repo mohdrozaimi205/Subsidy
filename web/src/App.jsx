@@ -9,7 +9,8 @@ import {
   openExternal, shareApp,
 } from './prices.js'
 import { UpdateModal, useAutoUpdateCheck, isApk, currentVersion, RELEASES_PAGE } from './update.jsx'
-import { Download } from 'lucide-react'
+import { Download, MessageSquareHeart } from 'lucide-react'
+import { FeedbackModal } from './feedback.jsx'
 
 const inputBig = 'w-full rounded-xl bg-secondary border border-border font-semibold text-foreground placeholder:text-muted-foreground/50 outline-none focus:border-primary/40 focus:ring-2 focus:ring-primary/10 transition-all'
 const inputSmall = 'w-full rounded-lg bg-secondary border border-border px-2.5 py-2 text-sm font-semibold text-foreground placeholder:text-muted-foreground/40 outline-none focus:border-primary/40 focus:ring-2 focus:ring-primary/10 transition-all'
@@ -678,6 +679,7 @@ export default function App() {
   const [showHistory, setShowHistory] = useState(false)
   const [showStations, setShowStations] = useState(false)
   const [showUpdate, setShowUpdate] = useState(false)
+  const [showFeedback, setShowFeedback] = useState(false)
   const [foundUpdate, setFoundUpdate] = useState(null)
   useAutoUpdateCheck((l) => { setFoundUpdate(l); setShowUpdate(true) })
   const ver = currentVersion()
@@ -729,7 +731,7 @@ export default function App() {
     if (id === 'enelayan') setInfo('enelayan')
   }
 
-  const iconBtn = 'w-9 h-9 rounded-xl bg-secondary flex items-center justify-center hover:bg-primary/10 transition-colors'
+  const iconBtn = 'w-8 h-8 shrink-0 rounded-xl bg-secondary flex items-center justify-center hover:bg-primary/10 transition-colors'
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -766,21 +768,23 @@ export default function App() {
       </InfoModal>
       <HistoryModal open={showHistory} onClose={() => setShowHistory(false)} />
       <StationsModal open={showStations} onClose={() => setShowStations(false)} />
+      <FeedbackModal open={showFeedback} onClose={() => setShowFeedback(false)} />
       <UpdateModal open={showUpdate} preset={foundUpdate} onClose={() => { setShowUpdate(false); setFoundUpdate(null) }} />
 
       <div className="flex-1 max-w-md mx-auto w-full px-4 pt-6 pb-36">
         <div className="flex items-center justify-between mb-5">
           <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-xl bg-primary flex items-center justify-center shadow-md"><Fuel className="w-5 h-5 text-primary-foreground" /></div>
+            <div className="w-11 h-11 shrink-0 rounded-xl bg-primary flex items-center justify-center shadow-md"><Fuel className="w-5 h-5 text-primary-foreground" /></div>
             <div>
               <h1 className="text-2xl font-extrabold tracking-tight text-foreground">SUBSIDI</h1>
               <p className="text-xs text-muted-foreground">Kalkulator Subsidi Bahan Api</p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
             <button onClick={() => setShowStations(true)} className={iconBtn} title="Stesen Berdekatan"><MapPin className="w-4 h-4 text-muted-foreground" /></button>
             <button onClick={() => setShowHistory(true)} className={iconBtn} title="Rekod Harga"><History className="w-4 h-4 text-muted-foreground" /></button>
             <button onClick={() => shareApp('SUBSIDI - Kalkulator Subsidi Bahan Api')} className={iconBtn} title="Kongsi"><Share2 className="w-4 h-4 text-muted-foreground" /></button>
+            <button onClick={() => setShowFeedback(true)} className={iconBtn} title="Feedback"><MessageSquareHeart className="w-4 h-4 text-muted-foreground" /></button>
             <button onClick={toggleDark} className={iconBtn} title={dark ? 'Mod Cerah' : 'Mod Gelap'}>
               {dark ? <Sun className="w-4 h-4 text-yellow-500" /> : <Moon className="w-4 h-4 text-muted-foreground" />}
             </button>

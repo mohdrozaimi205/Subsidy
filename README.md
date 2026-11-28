@@ -10,6 +10,7 @@ Versi tanpa iklan bagi subsidy.base44.app — design & fungsi sama.
 - Kalkulator BUDI Madani, BUDI Diesel, Cash Card SKDS 2.0, SKDS 1.0, e-Nelayan, Cash Card Full Amount
 - APK: semakan harga di latar belakang setiap 6 jam walaupun app ditutup + notifikasi bila harga minyak berubah
 - APK: butang "Check for update" + semakan automatik versi baharu dari GitHub Releases
+- Feedback: 5 bintang + cadangan, dihantar ke repo Subsidy-Feedback (GitHub Issues) melalui Cloudflare Worker (folder feedback-worker)
 - Popup Harga Minyak Terkini (boleh edit), rekod sejarah harga, stesen minyak berdekatan (GPS), kongsi, mod gelap
 
 ## Struktur
