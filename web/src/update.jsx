@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { X, Download, RefreshCw, CheckCircle2, AlertCircle, Loader2, ExternalLink } from 'lucide-react'
-import { openExternal } from './prices.js'
+import { openExternal, WEB_URL, APP_VERSION, scheduleSlots } from './prices.js'
 
 // Semak versi APK terbaru di GitHub Releases
 const RELEASE_API = 'https://api.github.com/repos/mohdrozaimi205/Subsidy/releases/latest'
@@ -13,6 +13,16 @@ export function currentVersion() {
   try { return { code: window.AndroidBridge.getVersionCode(), name: window.AndroidBridge.getVersionName() } } catch { return null }
 }
 
+// Nota "Apa yang baharu" (dikemaskini bersama web app di GitHub Pages)
+export async function fetchWhatsNew() {
+  try {
+    const res = await fetch(WEB_URL + 'whatsnew.json?t=' + Date.now(), { cache: 'no-store' })
+    if (!res.ok) return null
+    const j = await res.json()
+    return j && Array.isArray(j.items) ? j : null
+  } catch { return null }
+}
+
 export async function fetchLatest() {
   const res = await fetch(RELEASE_API, { cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } })
   if (!res.ok) throw new Error('HTTP ' + res.status)
@@ -20,7 +30,8 @@ export async function fetchLatest() {
   const tag = r.tag_name || ''
   const num = parseInt((tag.match(/(\d+)\s*$/) || [])[1] || '0', 10)
   const apk = (r.assets || []).find((a) => a.name?.toLowerCase().endsWith('.apk'))
-  return { tag, num, url: apk?.browser_download_url || r.html_url || RELEASES_PAGE, date: r.published_at }
+  const notes = await fetchWhatsNew()
+  return { tag, num, url: apk?.browser_download_url || r.html_url || RELEASES_PAGE, date: r.published_at, notes }
 }
 
 // Semak senyap bila APK dibuka: tunjuk popup jika ada versi baharu (sekali sehari bagi setiap versi)
@@ -98,6 +109,7 @@ export function UpdateModal({ open, onClose, preset }) {
               <p className="text-2xl font-extrabold text-primary">{latest.tag}</p>
               {latest.date && <p className="text-[10px] text-muted-foreground mt-1">Dikeluarkan {fmtDate(latest.date)}</p>}
             </div>
+            {latest.notes && <WhatsNewList notes={latest.notes} />}
             <button onClick={() => { openExternal(latest.url); onClose() }} className="w-full flex items-center justify-center gap-2 bg-primary text-primary-foreground rounded-xl py-2.5 text-sm font-bold hover:bg-primary/90 transition-colors">
               <Download className="w-4 h-4" />Muat Turun
             </button>
@@ -117,6 +129,54 @@ export function UpdateModal({ open, onClose, preset }) {
         {state !== 'available' && (
           <button onClick={onClose} className="w-full bg-secondary text-foreground rounded-xl py-2.5 text-sm font-bold hover:bg-secondary/80 transition-colors mt-3">Tutup</button>
         )}
+      </div>
+    </div>
+  )
+}
+
+export function WhatsNewList({ notes }) {
+  return (
+    <div className="rounded-xl bg-muted/50 border border-border p-3 mb-4 text-left">
+      <p className="text-[10px] font-bold text-foreground uppercase tracking-wider mb-1">Apa yang baharu</p>
+      {notes.title && <p className="text-xs font-bold text-primary mb-1.5">{notes.title}</p>}
+      <ul className="space-y-1.5">
+        {notes.items.map((it, i) => <li key={i} className="text-[11px] text-foreground leading-snug">{it}</li>)}
+      </ul>
+    </div>
+  )
+}
+
+// Web app sahaja: jika tab dibiarkan terbuka dan versi baharu keluar, tunjuk popup "Muat semula"
+export function WebUpdatePrompt() {
+  const [notes, setNotes] = useState(null)
+  useEffect(() => {
+    if (isApk() || !location.protocol.startsWith('http')) return
+    const check = async () => {
+      const n = await fetchWhatsNew()
+      if (n && Number(n.version) > APP_VERSION) setNotes(n)
+    }
+    const t = setTimeout(check, 3000)
+    const stop = scheduleSlots(check)
+    const onVis = () => document.visibilityState === 'visible' && check()
+    document.addEventListener('visibilitychange', onVis)
+    return () => { clearTimeout(t); stop(); document.removeEventListener('visibilitychange', onVis) }
+  }, [])
+  if (!notes) return null
+  return (
+    <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+      <div className="bg-card border border-border rounded-2xl shadow-2xl max-w-sm w-full p-5 relative">
+        <button onClick={() => setNotes(null)} className="absolute top-3 right-3 w-7 h-7 rounded-full bg-secondary flex items-center justify-center hover:bg-destructive/10 hover:text-destructive transition-colors z-10"><X className="w-4 h-4" /></button>
+        <div className="flex items-center gap-2.5 mb-4">
+          <div className="w-9 h-9 rounded-xl bg-primary flex items-center justify-center"><RefreshCw className="w-4 h-4 text-primary-foreground" /></div>
+          <div>
+            <p className="text-xs font-bold text-primary uppercase tracking-wider">Versi baharu tersedia</p>
+            {notes.date && <p className="text-[10px] text-muted-foreground">Dikemaskini {notes.date}</p>}
+          </div>
+        </div>
+        <WhatsNewList notes={notes} />
+        <button onClick={() => location.reload()} className="w-full flex items-center justify-center gap-2 bg-primary text-primary-foreground rounded-xl py-2.5 text-sm font-bold hover:bg-primary/90 transition-colors">
+          <RefreshCw className="w-4 h-4" />Muat Semula Sekarang
+        </button>
       </div>
     </div>
   )

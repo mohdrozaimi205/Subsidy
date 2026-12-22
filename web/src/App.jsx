@@ -8,7 +8,7 @@ import {
   DEFAULT_PRICES, PETROL_SUBSIDY, DIESEL_SUBSIDY, MANUAL_KEY, HISTORY_KEY, SEEN_KEY, APP_VERSION, CHANGELOG,
   openExternal, shareApp,
 } from './prices.js'
-import { UpdateModal, useAutoUpdateCheck, isApk, currentVersion, RELEASES_PAGE } from './update.jsx'
+import { UpdateModal, useAutoUpdateCheck, isApk, currentVersion, RELEASES_PAGE, WebUpdatePrompt } from './update.jsx'
 import { Download, MessageSquareHeart } from 'lucide-react'
 import { FeedbackModal } from './feedback.jsx'
 
@@ -104,6 +104,28 @@ function Row({ label, value, muted, compact: o }) {
   )
 }
 
+/* ---------- Paparan gaya resit BHP (AMOUNT PUMPED / SUBSIDY / AMOUNT PAID) ---------- */
+function Receipt({ pumped, subsidy, paid, liters, market }) {
+  const Row = ({ label, value, big }) => (
+    <div className={`flex flex-wrap items-baseline justify-between gap-x-1 ${big ? 'mt-1.5 pt-1.5 border-t border-dashed border-stone-300 dark:border-stone-600' : ''}`}>
+      <span className={`${big ? 'text-[10px] font-extrabold' : 'text-[9px] font-semibold'} tracking-tighter whitespace-nowrap`}>{label}</span>
+      <span className={`ml-auto tabular-nums whitespace-nowrap ${big ? 'text-[15px] font-extrabold text-primary' : 'text-[11px] font-bold'}`}>{value.toFixed(2)}</span>
+    </div>
+  )
+  return (
+    <div className="rounded-lg bg-[#fffdf7] dark:bg-stone-900 border border-dashed border-stone-300 dark:border-stone-600 px-2 py-2 font-mono text-stone-800 dark:text-stone-100">
+      <p className="text-center text-[8px] tracking-[0.25em] text-stone-400 mb-1.5">· RESIT ·</p>
+      <p className="text-right text-[8px] font-semibold text-stone-400 -mb-0.5">MYR</p>
+      <div className="space-y-0.5">
+        <Row label="AMOUNT PUMPED" value={pumped} />
+        <Row label="SUBSIDY" value={subsidy} />
+        <Row label="AMOUNT PAID" value={paid} big />
+      </div>
+      <p className="text-center text-[8px] text-stone-400 mt-1.5 pt-1 border-t border-dashed border-stone-200 dark:border-stone-700">{liters.toFixed(2)} L × RM {market.toFixed(2)}</p>
+    </div>
+  )
+}
+
 /* ---------- Cash Card: subsidi ditolak terus ---------- */
 function CashCalc({ label, fleetPrice: t = 0, marketPrice: s = 0, subsidyPerLiter: o, Icon, color }) {
   const [amt, setAmt] = useState('')
@@ -145,29 +167,10 @@ function CashCalc({ label, fleetPrice: t = 0, marketPrice: s = 0, subsidyPerLite
         <input type="number" inputMode="decimal" placeholder="0.00" value={lit} onChange={(e) => { setLit(e.target.value); setAmt('') }} className={inputSmall} />
       </div>
       {v > 0 || S > 0 ? (
-        <div className="space-y-2">
-          <div className="rounded-xl bg-primary/15 border border-primary/25 p-3 text-center">
-            <p className="text-[10px] text-primary/70 font-medium mb-0.5">Jumlah Bayaran</p>
-            <p className="text-3xl font-extrabold text-primary">RM {total.toFixed(2)}</p>
-          </div>
-          <div className="rounded-lg bg-card border border-border p-2.5 space-y-1.5">
-            <MiniRow label="Jumlah Liter" value={`${liters.toFixed(2)} L`} />
-            <div className="border-t border-border" />
-            <MiniRow label="Subsidi" value={`RM ${subsidy.toFixed(2)}`} highlight />
-          </div>
-        </div>
+        <Receipt pumped={liters * s} subsidy={subsidy} paid={total} liters={liters} market={s} />
       ) : (
         <div className="rounded-xl border border-dashed border-border p-4 text-center"><p className="text-[10px] text-muted-foreground">Masukkan jumlah</p></div>
       )}
-    </div>
-  )
-}
-
-function MiniRow({ label, value, highlight }) {
-  return (
-    <div className="flex items-center justify-between">
-      <span className="text-[10px] text-muted-foreground">{label}</span>
-      <span className={`text-xs font-bold ${highlight ? 'text-primary' : 'text-foreground'}`}>{value}</span>
     </div>
   )
 }
@@ -226,13 +229,7 @@ function FullCalc({ label, fleetPrice: t = 0, marketPrice: s = 0, Icon, color })
         <input type="number" inputMode="decimal" placeholder="0.00" value={lit} onChange={(e) => { setLit(e.target.value); setAmt('') }} className={inputSmall} />
       </div>
       {y > 0 || v > 0 ? (
-        <div className="rounded-xl bg-primary/15 border border-primary/25 p-3 text-center">
-          <p className="text-[10px] text-primary/70 font-medium mb-1 uppercase tracking-wider">Jumlah Nilai Minyak</p>
-          <p className="text-3xl font-extrabold text-primary">RM {value.toFixed(2)}</p>
-          <div className="mt-2 pt-2 border-t border-primary/20 text-[10px] text-primary/70 space-y-0.5">
-            <p>{liters.toFixed(2)} L × RM {s.toFixed(2)}</p>
-          </div>
-        </div>
+        <Receipt pumped={value} subsidy={liters * (s - t)} paid={liters * t} liters={liters} market={s} />
       ) : (
         <div className="rounded-xl border border-dashed border-border p-4 text-center"><p className="text-[10px] text-muted-foreground">Masukkan Jumlah</p></div>
       )}
@@ -768,6 +765,7 @@ export default function App() {
       </InfoModal>
       <HistoryModal open={showHistory} onClose={() => setShowHistory(false)} />
       <StationsModal open={showStations} onClose={() => setShowStations(false)} />
+      <WebUpdatePrompt />
       <FeedbackModal open={showFeedback} onClose={() => setShowFeedback(false)} />
       <UpdateModal open={showUpdate} preset={foundUpdate} onClose={() => { setShowUpdate(false); setFoundUpdate(null) }} />
 

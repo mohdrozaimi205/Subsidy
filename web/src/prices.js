@@ -34,9 +34,10 @@ export const CACHE_KEY = 'subsidi-fuelprice-cache-v8'
 export const MANUAL_KEY = 'subsidi-fuelprice-manual-v3'
 export const HISTORY_KEY = 'subsidi-price-history-v1'
 export const SEEN_KEY = 'subsidi-seen-version'
-export const APP_VERSION = 8
+export const APP_VERSION = 9
 
 export const CHANGELOG = [
+  { version: 'v9', date: '22 Dis 2026', items: ['🧾 Butiran jumlah kini ikut format resit asal EDC: AMOUNT PUMPED, SUBSIDY & AMOUNT PAID', '💳 Dipaparkan dalam Cash Card SKDS 2.0, SKDS 1.0, eNelayan & Full Amount', '✅ Pengiraan kekal sama — staf boleh semak terus dengan resit pelanggan'] },
   { version: 'v8', date: '05 Okt 2026', items: ['📍 Cari stesen minyak berdekatan dengan GPS', '📜 Rekod sejarah harga minyak mingguan', '⛽ Harga pasaran terkini dikemaskini'] },
   { version: 'v7', date: '24 Sep 2026', items: ['⛽ Harga pasaran dikemaskini (RON95 RM4.57, RON97 RM5.05)', '🛢️ Diesel B7 ditambah (RM5.62)'] },
   { version: 'v6', date: '17 Sep 2026', items: ['📜 Ciri rekod sejarah harga minyak ditambah', '🎨 Penambahbaikan UI mod gelap'] },
