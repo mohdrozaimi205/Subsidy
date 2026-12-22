@@ -1,0 +1,11 @@
+{
+  "version": 10,
+  "date": "22 Dis 2026",
+  "title": "Kemaskini terus dalam app + resit EDC",
+  "items": [
+    "⬇️ Kemaskini app kini terus dari dalam app: tekan Kemaskini Sekarang, app muat turun sendiri dan terus buka skrin Install. Tak perlu buka GitHub lagi.",
+    "🔔 Notifikasi telefon akan keluar bila versi baharu app tersedia.",
+    "🧾 Keputusan Cash Card dipaparkan ikut format resit asal EDC: AMOUNT PUMPED, SUBSIDY dan AMOUNT PAID (SKDS 2.0, SKDS 1.0, eNelayan & Full Amount).",
+    "✅ Pengiraan kekal sama. Harga terkini terus dari data.gov.my, dikemaskini setiap 6 jam (12AM, 6AM, 12PM, 6PM)."
+  ]
+}

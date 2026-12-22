@@ -15,6 +15,7 @@ import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
 import androidx.work.Constraints;
+import androidx.work.Data;
 import androidx.work.ExistingPeriodicWorkPolicy;
 import androidx.work.ExistingWorkPolicy;
 import androidx.work.NetworkType;
@@ -66,13 +67,72 @@ public class PriceWorker extends Worker {
                 .build();
         WorkManager.getInstance(ctx).enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.KEEP, periodic);
 
-        OneTimeWorkRequest once = new OneTimeWorkRequest.Builder(PriceWorker.class).setConstraints(net).build();
+        OneTimeWorkRequest once = new OneTimeWorkRequest.Builder(PriceWorker.class).setConstraints(net)
+                .setInputData(new Data.Builder().putBoolean("fromApp", true).build()).build();
         WorkManager.getInstance(ctx).enqueueUniqueWork(NOW, ExistingWorkPolicy.REPLACE, once);
     }
 
     @NonNull
     @Override
     public Result doWork() {
+        // Semakan versi app baharu (hanya di latar belakang; bila app dibuka, popup dalam app yang tunjuk)
+        if (!getInputData().getBoolean("fromApp", false)) {
+            try {
+                checkAppUpdate();
+            } catch (Exception ignored) {
+            }
+        }
+        return checkPrices();
+    }
+
+    private static String httpGet(String url) throws Exception {
+        HttpURLConnection con = (HttpURLConnection) new URL(url).openConnection();
+        try {
+            con.setConnectTimeout(20000);
+            con.setReadTimeout(20000);
+            con.setRequestProperty("Accept", "application/json");
+            con.setRequestProperty("User-Agent", "Subsidi-Android");
+            if (con.getResponseCode() != 200) return null;
+            StringBuilder sb = new StringBuilder();
+            try (BufferedReader br = new BufferedReader(new InputStreamReader(con.getInputStream(), StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = br.readLine()) != null) sb.append(line);
+            }
+            return sb.toString();
+        } finally {
+            con.disconnect();
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private void checkAppUpdate() throws Exception {
+        Context ctx = getApplicationContext();
+        String body = httpGet("https://api.github.com/repos/mohdrozaimi205/Subsidy/releases/latest");
+        if (body == null) return;
+        String tag = new JSONObject(body).optString("tag_name", "");
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d+)\\s*$").matcher(tag);
+        if (!m.find()) return;
+        int latest = Integer.parseInt(m.group(1));
+        int current = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0).versionCode;
+        if (latest <= current) return;
+
+        SharedPreferences sp = ctx.getSharedPreferences("prices", Context.MODE_PRIVATE);
+        if (tag.equals(sp.getString("notifiedTag", ""))) return;
+        sp.edit().putString("notifiedTag", tag).apply();
+
+        String text = "Ketik untuk kemaskini terus dalam app.";
+        try {
+            String wn = httpGet("https://mohdrozaimi205.github.io/Subsidy/whatsnew.json");
+            if (wn != null) {
+                String title = new JSONObject(wn).optString("title", "");
+                if (!title.isEmpty()) text = title + " — ketik untuk kemaskini.";
+            }
+        } catch (Exception ignored) {
+        }
+        notify(ctx, 1002, "Versi baharu Subsidi tersedia (" + tag + ")", text, text);
+    }
+
+    private Result checkPrices() {
         HttpURLConnection con = null;
         try {
             con = (HttpURLConnection) new URL(API).openConnection();
@@ -119,10 +179,6 @@ public class PriceWorker extends Worker {
                 && ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             return;
         }
-        NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
-        if (nm != null) {
-            nm.createNotificationChannel(new NotificationChannel(CHANNEL, "Harga minyak", NotificationManager.IMPORTANCE_DEFAULT));
-        }
 
         double ron95 = level.optDouble("ron95", 0), ron97 = level.optDouble("ron97", 0), diesel = level.optDouble("diesel", 0);
         double c95 = weekly != null ? weekly.optDouble("ron95", 0) : 0;
@@ -135,19 +191,30 @@ public class PriceWorker extends Worker {
                 + "Bio Diesel " + rm(diesel) + change(cd) + "\n"
                 + "Diesel B7 " + rm(diesel + 0.2) + change(cd);
 
-        Intent open = new Intent(ctx, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        PendingIntent pi = PendingIntent.getActivity(ctx, 0, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        notify(ctx, 1001, title, "RON95 " + rm(ron95) + change(c95), body);
+    }
 
+    private static void notify(Context ctx, int id, String title, String text, String bigText) {
+        if (Build.VERSION.SDK_INT >= 33
+                && ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            return;
+        }
+        NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm != null) {
+            nm.createNotificationChannel(new NotificationChannel(CHANNEL, "Harga minyak & kemaskini", NotificationManager.IMPORTANCE_DEFAULT));
+        }
+        Intent open = new Intent(ctx, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        PendingIntent pi = PendingIntent.getActivity(ctx, id, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, CHANNEL)
                 .setSmallIcon(R.drawable.ic_stat_fuel)
                 .setColor(0xFFEE8A3C)
                 .setContentTitle(title)
-                .setContentText("RON95 " + rm(ron95) + change(c95))
-                .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
+                .setContentText(text)
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(bigText))
                 .setContentIntent(pi)
                 .setAutoCancel(true);
         try {
-            NotificationManagerCompat.from(ctx).notify(1001, b.build());
+            NotificationManagerCompat.from(ctx).notify(id, b.build());
         } catch (SecurityException ignored) {
         }
     }

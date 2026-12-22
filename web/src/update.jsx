@@ -110,10 +110,7 @@ export function UpdateModal({ open, onClose, preset }) {
               {latest.date && <p className="text-[10px] text-muted-foreground mt-1">Dikeluarkan {fmtDate(latest.date)}</p>}
             </div>
             {latest.notes && <WhatsNewList notes={latest.notes} />}
-            <button onClick={() => { openExternal(latest.url); onClose() }} className="w-full flex items-center justify-center gap-2 bg-primary text-primary-foreground rounded-xl py-2.5 text-sm font-bold hover:bg-primary/90 transition-colors">
-              <Download className="w-4 h-4" />Muat Turun
-            </button>
-            <p className="text-[9px] text-muted-foreground text-center mt-2 leading-relaxed">Selepas muat turun siap, buka fail APK dan tekan Pasang. Data anda kekal.</p>
+            <InAppDownload url={latest.url} onClose={onClose} />
           </div>
         )}
         {state === 'error' && (
@@ -178,6 +175,64 @@ export function WebUpdatePrompt() {
           <RefreshCw className="w-4 h-4" />Muat Semula Sekarang
         </button>
       </div>
+    </div>
+  )
+}
+
+// Muat turun & pasang terus dalam app (APK baharu). APK lama tanpa fungsi ini guna browser.
+function InAppDownload({ url, onClose }) {
+  const can = !!window.AndroidBridge?.downloadUpdate
+  const [pct, setPct] = useState(null)
+  useEffect(() => {
+    if (pct === null || pct === 100 || pct === -2) return
+    const t = setInterval(() => {
+      try { setPct(window.AndroidBridge.getUpdateProgress()) } catch { setPct(-2) }
+    }, 400)
+    return () => clearInterval(t)
+  }, [pct])
+
+  const start = () => {
+    if (!can) { openExternal(url); onClose(); return }
+    try { window.AndroidBridge.downloadUpdate(url); setPct(0) } catch { openExternal(url); onClose() }
+  }
+  const btn = 'w-full flex items-center justify-center gap-2 bg-primary text-primary-foreground rounded-xl py-2.5 text-sm font-bold hover:bg-primary/90 transition-colors'
+
+  if (pct === null) return (
+    <>
+      <button onClick={start} className={btn}><Download className="w-4 h-4" />Kemaskini Sekarang</button>
+      <p className="text-[9px] text-muted-foreground text-center mt-2 leading-relaxed">
+        {can ? 'App akan muat turun sendiri, kemudian tekan Install. Data anda kekal.' : 'Selepas muat turun siap, buka fail APK dan tekan Install. Data anda kekal.'}
+      </p>
+    </>
+  )
+  if (pct === -2) return (
+    <>
+      <p className="flex items-center justify-center gap-1.5 text-xs text-destructive mb-3"><AlertCircle className="w-4 h-4" />Muat turun gagal. Pastikan internet aktif.</p>
+      <button onClick={start} className={btn}><RefreshCw className="w-4 h-4" />Cuba Lagi</button>
+      <button onClick={() => { openExternal(url); onClose() }} className="w-full text-[11px] text-muted-foreground underline mt-2">Muat turun guna browser</button>
+    </>
+  )
+  if (pct === 100) return (
+    <>
+      <div className="flex flex-col items-center text-center mb-3">
+        <CheckCircle2 className="w-9 h-9 text-green-500 mb-2" />
+        <p className="text-sm font-bold text-foreground">Muat turun siap</p>
+        <p className="text-[11px] text-muted-foreground mt-0.5">Tekan <b>Install</b> pada skrin yang keluar.</p>
+      </div>
+      <button onClick={() => window.AndroidBridge.installUpdate()} className={btn}><Download className="w-4 h-4" />Pasang Sekarang</button>
+    </>
+  )
+  const shown = Math.max(0, pct)
+  return (
+    <div className="py-1">
+      <div className="flex justify-between text-[11px] font-semibold text-foreground mb-1.5">
+        <span className="flex items-center gap-1.5"><Loader2 className="w-3.5 h-3.5 animate-spin text-primary" />Memuat turun...</span>
+        <span className="tabular-nums">{shown}%</span>
+      </div>
+      <div className="h-2.5 rounded-full bg-secondary overflow-hidden">
+        <div className="h-full bg-primary rounded-full transition-all duration-300" style={{ width: `${shown}%` }} />
+      </div>
+      <p className="text-[9px] text-muted-foreground text-center mt-2">Jangan tutup app semasa muat turun.</p>
     </div>
   )
 }

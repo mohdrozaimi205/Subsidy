@@ -38,6 +38,7 @@ public class MainActivity extends AppCompatActivity {
     private static final int REQ_NOTIF = 102;
 
     private WebView web;
+    private AppUpdater updater;
     private String pendingGeoOrigin;
     private GeolocationPermissions.Callback pendingGeoCallback;
 
@@ -89,6 +90,7 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
+        updater = new AppUpdater(this);
         web.addJavascriptInterface(new Bridge(), "AndroidBridge");
         boolean dark = getSharedPreferences("ui", MODE_PRIVATE).getBoolean("dark", false);
         applyBars(dark);
@@ -122,9 +124,16 @@ public class MainActivity extends AppCompatActivity {
         super.onResume();
         if (web != null) {
             web.onResume();
+            if (updater != null) updater.onResume();
             // Bila app dibuka semula, semak jika slot 6 jam baharu sudah bermula
             web.evaluateJavascript("window.__subsidyResume && window.__subsidyResume()", null);
         }
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (updater != null) updater.release();
+        super.onDestroy();
     }
 
     @Override
@@ -195,6 +204,21 @@ public class MainActivity extends AppCompatActivity {
             } catch (Exception e) {
                 return "";
             }
+        }
+
+        @JavascriptInterface
+        public void downloadUpdate(String url) {
+            runOnUiThread(() -> updater.start(url));
+        }
+
+        @JavascriptInterface
+        public int getUpdateProgress() {
+            return updater.progress();
+        }
+
+        @JavascriptInterface
+        public void installUpdate() {
+            runOnUiThread(() -> updater.install());
         }
 
         @JavascriptInterface
